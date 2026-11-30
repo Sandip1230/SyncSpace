@@ -82,15 +82,28 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173), create an account, and enter the verification code sent to your email. After signing in, create a room or join one with its room code.
 
-## Optional: create a local development account
+## Optional: create local development accounts
 
-Set `DEV_USER_USERNAME`, `DEV_USER_EMAIL`, and `DEV_USER_PASSWORD` in the root `.env`, then run this from the repository root:
+Set these variables in the root `.env` to create two verified test accounts:
+
+```dotenv
+DEV_ADMIN_USERNAME=Admin
+DEV_ADMIN_EMAIL=admin@example.com
+DEV_ADMIN_PASSWORD=choose-a-local-test-password
+DEV_FACULTY_USERNAME=Faculty
+DEV_FACULTY_EMAIL=faculty@example.com
+DEV_FACULTY_PASSWORD=choose-another-local-test-password
+```
+
+Keep the passwords local and use different values. If you already set `DEV_USER_PASSWORD`, the seed script uses it as a fallback for either account password.
+
+Run this from the repository root:
 
 ```bash
 npm run seed:dev
 ```
 
-The seeded account is marked verified and can sign in without the email verification step. The script refuses to run in production unless `ALLOW_DEV_SEED=true` is explicitly set; use it for local development only.
+Both accounts are marked verified and can sign in without email verification. The script refuses to run in production unless `ALLOW_DEV_SEED=true` is explicitly set; use it for local development only. “Admin” and “Faculty” are usernames only; the app does not currently implement role-based permissions.
 
 ## Useful commands
 
@@ -98,7 +111,7 @@ The seeded account is marked verified and can sign in without the email verifica
 | --- | --- | --- |
 | Repository root | `npm start` | Start the backend |
 | Repository root | `npm run dev` | Start the backend with nodemon |
-| Repository root | `npm run seed:dev` | Create or update a verified development account |
+| Repository root | `npm run seed:dev` | Create or update verified Admin and Faculty development accounts |
 | `client` | `npm run dev` | Start the Vite development server |
 | `client` | `npm run build` | Build the frontend for production |
 | `client` | `npm run lint` | Run ESLint |
