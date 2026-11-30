@@ -137,6 +137,8 @@ export default function Login() {
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-[#5b6478] hover:text-[#a9b8d4] transition text-sm font-medium"
                 >

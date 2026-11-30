@@ -21,6 +21,8 @@ export default function ResetPassword() {
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
@@ -106,14 +108,26 @@ export default function ResetPassword() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">New Password</label>
-              <input
-                type="password"
-                required
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full rounded-xl border border-slate-800 bg-[#111827] px-4 py-3 text-white placeholder-slate-600 outline-none transition duration-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-              />
+              <label htmlFor="reset-new-password" className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">New Password</label>
+              <div className="relative">
+                <input
+                  id="reset-new-password"
+                  type={showNewPassword ? "text" : "password"}
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full rounded-xl border border-slate-800 bg-[#111827] px-4 pr-16 py-3 text-white placeholder-slate-600 outline-none transition duration-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                />
+                <button
+                  type="button"
+                  aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                  aria-pressed={showNewPassword}
+                  onClick={() => setShowNewPassword((visible) => !visible)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-500 transition hover:text-slate-300"
+                >
+                  {showNewPassword ? "Hide" : "Show"}
+                </button>
+              </div>
               {newPassword && (
                 <div className="mt-2">
                   <div className="flex gap-1">
@@ -127,14 +141,26 @@ export default function ResetPassword() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Confirm Password</label>
-              <input
-                type="password"
-                required
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                className={`w-full rounded-xl border bg-[#111827] px-4 py-3 text-white placeholder-slate-600 outline-none focus:ring-4 transition ${mismatch ? "border-red-500 focus:ring-red-500/10" : "border-slate-800 focus:border-blue-500 focus:ring-blue-500/10"}`}
-              />
+              <label htmlFor="reset-confirm-password" className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Confirm Password</label>
+              <div className="relative">
+                <input
+                  id="reset-confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  className={`w-full rounded-xl border bg-[#111827] px-4 pr-16 py-3 text-white placeholder-slate-600 outline-none focus:ring-4 transition ${mismatch ? "border-red-500 focus:ring-red-500/10" : "border-slate-800 focus:border-blue-500 focus:ring-blue-500/10"}`}
+                />
+                <button
+                  type="button"
+                  aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
+                  aria-pressed={showConfirmPassword}
+                  onClick={() => setShowConfirmPassword((visible) => !visible)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-500 transition hover:text-slate-300"
+                >
+                  {showConfirmPassword ? "Hide" : "Show"}
+                </button>
+              </div>
               {mismatch && <p className="mt-1 text-xs text-red-400">Passwords don't match.</p>}
             </div>
 
