@@ -18,6 +18,16 @@ function normalizeEmail(email) {
   return typeof email === "string" ? email.trim().toLowerCase() : "";
 }
 
+function isEmailAuthenticationError(err) {
+  return err.code === "EAUTH" || err.responseCode === 535;
+}
+
+function emailConfigurationError(res) {
+  return res.status(503).json({
+    error: "Email authentication failed. Check EMAIL_USER and EMAIL_PASS; Gmail requires an app password.",
+  });
+}
+
 function generateOtp() {
   return crypto.randomInt(100000, 1000000).toString();
 }
@@ -93,6 +103,7 @@ router.post("/signup", async (req, res) => {
     if (err.code === 11000) {
       return res.status(409).json({ error: "Username or email already in use" });
     }
+    if (isEmailAuthenticationError(err)) return emailConfigurationError(res);
     res.status(500).json({ error: "Server error during signup" });
   }
 });
@@ -138,6 +149,7 @@ router.post("/resend-otp", async (req, res) => {
     res.json({ message: "OTP resent" });
   } catch (err) {
     console.error("Resend OTP error:", err.message);
+    if (isEmailAuthenticationError(err)) return emailConfigurationError(res);
     res.status(500).json({ error: "Server error resending OTP" });
   }
 });
@@ -164,6 +176,7 @@ router.post("/forgot-password", async (req, res) => {
     res.json({ message: "Reset code sent to email" });
   } catch (err) {
     console.error("Forgot password error:", err.message);
+    if (isEmailAuthenticationError(err)) return emailConfigurationError(res);
     res.status(500).json({ error: "Server error" });
   }
 });
