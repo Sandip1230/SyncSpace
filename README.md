@@ -97,13 +97,13 @@ DEV_FACULTY_PASSWORD=choose-another-local-test-password
 
 Keep the passwords local and use different values. If you already set `DEV_USER_PASSWORD`, the seed script uses it as a fallback for either account password.
 
-Run this from the repository root:
+Run this **once** from the repository root to create or update both users together:
 
 ```bash
 npm run seed:dev
 ```
 
-Both accounts are marked verified and can sign in without email verification. The script refuses to run in production unless `ALLOW_DEV_SEED=true` is explicitly set; use it for local development only. “Admin” and “Faculty” are usernames only; the app does not currently implement role-based permissions.
+After seeding, start the backend from the repository root with `npm run dev`. Both accounts are marked verified and can sign in without email verification. The script refuses to run in production unless `ALLOW_DEV_SEED=true` is explicitly set; use it for local development only. “Admin” and “Faculty” are usernames only; the app does not currently implement role-based permissions.
 
 ## Useful commands
 
