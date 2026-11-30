@@ -3,26 +3,36 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const User = require("../models/User");
-const { sendOtpEmail } = require("../utils/mailer");
+const { sendOtpEmail } = require("../Utils/mailer");
 
 const router = express.Router();
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 
+function normalizeUsername(username) {
+  return typeof username === "string" ? username.trim() : "";
+}
+
+function normalizeEmail(email) {
+  return typeof email === "string" ? email.trim().toLowerCase() : "";
+}
+
 function generateOtp() {
-  return crypto.randomInt(100000, 999999).toString();
+  return crypto.randomInt(100000, 1000000).toString();
 }
 
 router.post("/login", async (req, res) => {
   try {
     const { username, email, password } = req.body;
-    const identifier = username || email;
-    if (!identifier || !password) {
+    const identifier = normalizeUsername(username || email);
+    if (!identifier || typeof password !== "string" || !password) {
       return res.status(400).json({ error: "Username/email and password required" });
     }
 
-    const user = await User.findOne({ $or: [{ username: identifier }, { email: identifier }] });
+    const user = await User.findOne({
+      $or: [{ username: identifier }, { email: identifier.toLowerCase() }],
+    });
     if (!user) return res.status(401).json({ error: "Invalid credentials" });
     if (!user.isVerified) return res.status(403).json({ error: "Please verify your email first" });
 
@@ -40,13 +50,30 @@ router.post("/login", async (req, res) => {
 router.post("/signup", async (req, res) => {
   try {
     const { username, email, password } = req.body;
-    if (!username || !email || !password) {
+    const normalizedUsername = normalizeUsername(username);
+    const normalizedEmail = normalizeEmail(email);
+    if (!normalizedUsername || !normalizedEmail || typeof password !== "string" || !password) {
       return res.status(400).json({ error: "All fields required" });
     }
 
-    const existing = await User.findOne({ $or: [{ username }, { email }] });
+    const existing = await User.findOne({
+      $or: [{ username: normalizedUsername }, { email: normalizedEmail }],
+    });
     if (existing) {
-      return res.status(409).json({ error: "Username or email already in use" });
+      if (
+        existing.isVerified ||
+        existing.username !== normalizedUsername ||
+        existing.email !== normalizedEmail
+      ) {
+        return res.status(409).json({ error: "Username or email already in use" });
+      }
+
+      const otp = generateOtp();
+      existing.otp = otp;
+      existing.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
+      await existing.save();
+      await sendOtpEmail(normalizedEmail, otp);
+      return res.json({ message: "OTP sent to email", email: existing.email });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -54,15 +81,18 @@ router.post("/signup", async (req, res) => {
     const otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
 
     const user = await User.create({
-      username, email, password: hashedPassword,
+      username: normalizedUsername, email: normalizedEmail, password: hashedPassword,
       otp, otpExpiresAt, isVerified: false,
     });
 
-    await sendOtpEmail(email, otp);
+    await sendOtpEmail(normalizedEmail, otp);
 
     res.status(201).json({ message: "OTP sent to email", email: user.email });
   } catch (err) {
     console.error("Signup error:", err.message);
+    if (err.code === 11000) {
+      return res.status(409).json({ error: "Username or email already in use" });
+    }
     res.status(500).json({ error: "Server error during signup" });
   }
 });
@@ -70,7 +100,8 @@ router.post("/signup", async (req, res) => {
 router.post("/verify-otp", async (req, res) => {
   try {
     const { email, otp } = req.body;
-    const user = await User.findOne({ email });
+    const normalizedEmail = normalizeEmail(email);
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) return res.status(404).json({ error: "User not found" });
     if (user.isVerified) return res.status(400).json({ error: "Already verified" });
@@ -93,7 +124,8 @@ router.post("/verify-otp", async (req, res) => {
 router.post("/resend-otp", async (req, res) => {
   try {
     const { email } = req.body;
-    const user = await User.findOne({ email });
+    const normalizedEmail = normalizeEmail(email);
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) return res.status(404).json({ error: "User not found" });
     if (user.isVerified) return res.status(400).json({ error: "Already verified" });
 
@@ -102,7 +134,7 @@ router.post("/resend-otp", async (req, res) => {
     user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
     await user.save();
 
-    await sendOtpEmail(email, otp);
+    await sendOtpEmail(normalizedEmail, otp);
     res.json({ message: "OTP resent" });
   } catch (err) {
     console.error("Resend OTP error:", err.message);
@@ -113,7 +145,8 @@ router.post("/resend-otp", async (req, res) => {
 router.post("/forgot-password", async (req, res) => {
   try {
     const { email } = req.body;
-    const user = await User.findOne({ email });
+    const normalizedEmail = normalizeEmail(email);
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) return res.status(404).json({ error: "No account with that email" });
 
     // A fresh OTP issued < (TTL - cooldown) ago means one was just sent —
@@ -127,7 +160,7 @@ router.post("/forgot-password", async (req, res) => {
     user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
     await user.save();
 
-    await sendOtpEmail(email, otp);
+    await sendOtpEmail(normalizedEmail, otp);
     res.json({ message: "Reset code sent to email" });
   } catch (err) {
     console.error("Forgot password error:", err.message);
@@ -138,7 +171,8 @@ router.post("/forgot-password", async (req, res) => {
 router.post("/reset-password", async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;
-    const user = await User.findOne({ email });
+    const normalizedEmail = normalizeEmail(email);
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) return res.status(404).json({ error: "User not found" });
     if (user.otp !== otp) return res.status(400).json({ error: "Invalid code" });

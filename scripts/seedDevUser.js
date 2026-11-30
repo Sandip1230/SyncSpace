@@ -28,12 +28,14 @@ async function main() {
   await mongoose.connect(MONGODB_URI);
 
   const hashedPassword = await bcrypt.hash(DEV_USER_PASSWORD, 10);
+  const username = DEV_USER_USERNAME.trim();
+  const email = DEV_USER_EMAIL.trim().toLowerCase();
 
   const user = await User.findOneAndUpdate(
-    { email: DEV_USER_EMAIL },
+    { email },
     {
-      username: DEV_USER_USERNAME,
-      email: DEV_USER_EMAIL,
+      username,
+      email,
       password: hashedPassword,
       isVerified: true, // born verified — this is the entire "bypass," no OTP step needed
       otp: undefined,
